@@ -1,0 +1,33 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: urun-app
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: urun
+  template:
+    metadata:
+      labels:
+        app: urun
+    spec:
+      containers:
+      - name: urun-api
+        image: urun-api:latest
+        imagePullPolicy: Never  # Bu satır önemli: Bilgisayarındaki imajı kullanır
+        ports:
+        - containerPort: 8000
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: urun-service
+spec:
+  type: LoadBalancer
+  selector:
+    app: urun
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 8000
