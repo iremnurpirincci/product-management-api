@@ -2,7 +2,7 @@ from fastapi import FastAPI, Depends, HTTPException
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from pydantic import BaseModel
 
-app = FastAPI()
+app = FastAPI(docs_url="/docs", redoc_url=None)
 
 # Madde 5: Token Authentication (Basit haliyle)
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="token")
