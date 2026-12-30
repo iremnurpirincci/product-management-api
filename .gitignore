@@ -1,0 +1,14 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+
+# Gizli ayarlar
+.env
+k8s/secret.yaml
+
+# İşletim sistemi ve editör
+.DS_Store
+.idea/
+.vscode/

@@ -18,6 +18,9 @@ spec:
         imagePullPolicy: Never  # Bu satır önemli: Bilgisayarındaki imajı kullanır
         ports:
         - containerPort: 8000
+        envFrom:
+        - secretRef:
+            name: urun-api-secret  # APP_USERNAME, APP_PASSWORD, JWT_SECRET (README'ye bakın)
 ---
 apiVersion: v1
 kind: Service
