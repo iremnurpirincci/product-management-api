@@ -1,10 +1,11 @@
 import os
 import redis
-import asyncio
 from fastapi import FastAPI, Depends, HTTPException, status
-from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
+from fastapi.security import OAuth2PasswordRequestForm
 from pydantic import BaseModel
-from typing import List, Optional
+from typing import List
+
+from app.auth import check_credentials, create_token, get_current_user
 
 # Uygulama Başlatma
 app = FastAPI(
@@ -14,9 +15,8 @@ app = FastAPI(
     docs_url="/docs"
 )
 
-# --- 1. GÜVENLİK YAPILANDIRMASI (OAuth2) ---
-# Swagger üzerinden 'Authorize' dediğinde token buradaki logic ile çalışır.
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="token")
+# --- 1. GÜVENLİK YAPILANDIRMASI ---
+# Token üretimi ve doğrulaması app/auth.py içinde.
 
 # --- 2. VERİ MODELLEME (Pydantic) ---
 # Bu sınıflar, API'ye gelen verinin tipini ve doğruluğunu kontrol eder.
@@ -35,12 +35,14 @@ except Exception:
 # --- 4. TOKEN ALMA (Giriş Yapma) ---
 @app.post("/token", tags=["Güvenlik"])
 async def login(form_data: OAuth2PasswordRequestForm = Depends()):
-    """
-    Kullanıcı adı ve şifre alır. 
-    İsteğin üzerine: Kullanıcı isminin sonuna '123' ekleyerek bir token üretir.
-    """
-    token_olustur = f"{form_data.username}123"
-    return {"access_token": token_olustur, "token_type": "bearer"}
+    """Kullanıcı adı ve şifreyi doğrular, 30 dakika geçerli bir JWT döner."""
+    if not check_credentials(form_data.username, form_data.password):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Kullanıcı adı veya şifre hatalı",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    return {"access_token": create_token(form_data.username), "token_type": "bearer"}
 
 # --- 5. VERİ TABANI SİMÜLASYONU (Başlangıç Verileri) ---
 products_db = [
@@ -55,30 +57,30 @@ products_db = [
 
 # [GET] Tüm Ürünleri Listele
 @app.get("/products", response_model=List[Product], tags=["Ürün Yönetimi"])
-async def get_products(token: str = Depends(oauth2_scheme)):
+async def get_products(user: str = Depends(get_current_user)):
     """Tüm ürünleri listeler. Token gereklidir."""
     return products_db
 
 # [POST] Yeni Ürün Ekle
 @app.post("/products", status_code=status.HTTP_201_CREATED, tags=["Ürün Yönetimi"])
-async def create_product(product: Product, token: str = Depends(oauth2_scheme)):
+async def create_product(product: Product, user: str = Depends(get_current_user)):
     """Sisteme yeni bir ürün kaydeder. Token gereklidir."""
-    products_db.append(product.dict())
+    products_db.append(product.model_dump())
     return {"message": "Ürün başarıyla eklendi", "product": product}
 
 # [PUT] Ürün Güncelle (Eksiksiz Versiyon)
 @app.put("/products/{product_id}", tags=["Ürün Yönetimi"])
-async def update_product(product_id: int, updated_product: Product, token: str = Depends(oauth2_scheme)):
+async def update_product(product_id: int, updated_product: Product, user: str = Depends(get_current_user)):
     """ID'si verilen ürünün bilgilerini günceller. Token gereklidir."""
     for index, product in enumerate(products_db):
         if product["id"] == product_id:
-            products_db[index] = updated_product.dict()
+            products_db[index] = updated_product.model_dump()
             return {"message": f"ID:{product_id} güncellendi", "new_data": updated_product}
     raise HTTPException(status_code=404, detail="Ürün bulunamadı")
 
 # [DELETE] Ürün Sil
 @app.delete("/products/{product_id}", tags=["Ürün Yönetimi"])
-async def delete_product(product_id: int, token: str = Depends(oauth2_scheme)):
+async def delete_product(product_id: int, user: str = Depends(get_current_user)):
     """ID'si verilen ürünü sistemden kaldırır. Token gereklidir."""
     global products_db
     original_count = len(products_db)
@@ -91,7 +93,7 @@ async def delete_product(product_id: int, token: str = Depends(oauth2_scheme)):
 # --- 7. SİSTEM TESTLERİ (Redis Caching) ---
 
 @app.get("/cache-test", tags=["Sistem Testleri"])
-async def test_cache(token: str = Depends(oauth2_scheme)):
+async def test_cache(user: str = Depends(get_current_user)):
     """Redis bağlantısını test eder. Token gereklidir."""
     if not cache:
         return {"hata": "Redis bağlı değil (Mimari hazır, servis bekleniyor)"}
