@@ -2,6 +2,8 @@
 
 FastAPI ile yazılmış, JWT ile korunan bir ürün yönetimi REST API'si. Ürün ekleme, listeleme, güncelleme ve silme işlemlerini sunar; Docker ile paketlenir ve Kubernetes'e dağıtım tanımı içerir. Yazılım Sistem Tasarımı dersinin final projesi olarak geliştirildi.
 
+![API dokümantasyon ekranı](docs/screenshots/swagger-ui.png)
+
 ## Teknolojiler
 
 - Python 3.10+, FastAPI, Pydantic
@@ -16,6 +18,7 @@ FastAPI ile yazılmış, JWT ile korunan bir ürün yönetimi REST API'si. Ürü
 app/
   main.py              API uç noktaları ve veri modeli
   auth.py              Giriş kontrolü, token üretimi ve doğrulaması
+.github/workflows/     Her değişiklikte çalışan testler
 tests/                 API ve kimlik doğrulama testleri
 k8s/deployment.yaml    Kubernetes Deployment ve Service tanımı
 docs/screenshots/      Ekran görüntüleri
